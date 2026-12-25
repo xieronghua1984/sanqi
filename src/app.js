@@ -9,7 +9,11 @@
   const STONE_RADIUS = 22;
 
   // Application state
-  let gameState = E.createInitialState();
+  let ruleOptions = {
+    protectMills: true,
+    allowFlying: true,
+  };
+  let gameState = E.createInitialState(ruleOptions);
   let undoStack = [];
   let selectedNode = null;
   let mode = 'ai'; // 'ai' | 'pvp'
@@ -58,6 +62,8 @@
     countWhiteCaptured: document.getElementById('count-white-captured'),
 
     aiSettings: document.getElementById('ai-settings'),
+    toggleProtectMills: document.getElementById('toggle-protect-mills'),
+    toggleAllowFlying: document.getElementById('toggle-allow-flying'),
     btnUndo: document.getElementById('btn-undo'),
     btnRestart: document.getElementById('btn-restart'),
     btnOverlayRestart: document.getElementById('btn-overlay-restart'),
@@ -321,7 +327,7 @@
 
   function restartGame() {
     cancelPendingAI();
-    gameState = E.createInitialState();
+    gameState = E.createInitialState(ruleOptions);
     undoStack = [];
     selectedNode = null;
     clearingGhosts = [];
@@ -654,13 +660,25 @@
     if (gameState.pendingCaptures > 0) {
       els.statusBar.classList.add('capture-alert');
       const verb = gameState.phase === E.PHASE_PLACEMENT ? '标记吃掉' : '吃掉';
-      els.statusText.textContent = `${colorLabel}成三！请点击${verb} ${gameState.pendingCaptures} 颗${oppLabel}棋子`;
+      const oppLiveCount = E.countLiveStones(gameState.board, E.opponent(gameState.turn));
+      const capturableCount = E.getCapturableNodes(gameState).length;
+      const protectHint =
+        gameState.rules && gameState.rules.protectMills && capturableCount < oppLiveCount
+          ? '（已成三棋子受保护）'
+          : '';
+      els.statusText.textContent = `${colorLabel}成三！请点击${verb} ${gameState.pendingCaptures} 颗${oppLabel}棋子${protectHint}`;
     } else if (gameState.phase === E.PHASE_PLACEMENT) {
       els.statusText.textContent = `轮到${colorLabel}摆棋，请点击棋盘空位`;
     } else if (selectedNode !== null) {
-      els.statusText.textContent = `已选中 ${E.NODES[selectedNode].label}，请点击绿色相邻空位落子`;
+      const flying = E.canFly(gameState, gameState.turn);
+      els.statusText.textContent = flying
+        ? `已选中 ${E.NODES[selectedNode].label}（飞子模式），可点击任意绿色空位落子`
+        : `已选中 ${E.NODES[selectedNode].label}，请点击绿色相邻空位落子`;
     } else {
-      els.statusText.textContent = `轮到${colorLabel}走棋，请选中一颗己方棋子`;
+      const flying = E.canFly(gameState, gameState.turn);
+      els.statusText.textContent = flying
+        ? `轮到${colorLabel}飞子！剩余 3 子，选中后可跳至任意空位`
+        : `轮到${colorLabel}走棋，请选中一颗己方棋子`;
     }
   }
 
@@ -799,6 +817,22 @@
         document.querySelectorAll('[data-diff]').forEach((b) => b.classList.toggle('active', b.dataset.diff === difficulty));
       });
     });
+
+    // Rule option toggles (default ON)
+    if (els.toggleProtectMills) {
+      els.toggleProtectMills.checked = ruleOptions.protectMills;
+      els.toggleProtectMills.addEventListener('change', () => {
+        ruleOptions.protectMills = els.toggleProtectMills.checked;
+        restartGame();
+      });
+    }
+    if (els.toggleAllowFlying) {
+      els.toggleAllowFlying.checked = ruleOptions.allowFlying;
+      els.toggleAllowFlying.addEventListener('change', () => {
+        ruleOptions.allowFlying = els.toggleAllowFlying.checked;
+        restartGame();
+      });
+    }
 
     els.btnUndo.addEventListener('click', handleUndo);
     els.btnRestart.addEventListener('click', restartGame);

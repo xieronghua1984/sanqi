@@ -110,6 +110,20 @@ function pct(count, total) {
   return `${((count / total) * 100).toFixed(1)}%`;
 }
 
+// 95% Wilson score confidence interval for binomial proportion k / n
+function wilsonCI95(k, n) {
+  if (!n) return '[0.0%, 0.0%]';
+  const z = 1.959963984540054;
+  const p = k / n;
+  const z2 = z * z;
+  const denom = 1 + z2 / n;
+  const center = (p + z2 / (2 * n)) / denom;
+  const half = (z * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / denom;
+  const lo = Math.max(0, center - half) * 100;
+  const hi = Math.min(1, center + half) * 100;
+  return `[${lo.toFixed(1)}%, ${hi.toFixed(1)}%]`;
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   const startMs = Date.now();
@@ -176,9 +190,9 @@ function main() {
   const n = opts.games;
 
   console.log(`\n=== 三棋对照实验 (${n} 局 | 规则: ${ruleLabel} | 黑: ${opts.blackDiff} vs 白: ${opts.whiteDiff} | 用时 ${elapsedSec}s) ===`);
-  console.log(`黑方胜 (先手摆棋):       ${String(summary.blackWins).padStart(3)} 局 (${pct(summary.blackWins, n)})`);
-  console.log(`白方胜 (后手/走棋先手):  ${String(summary.whiteWins).padStart(3)} 局 (${pct(summary.whiteWins, n)})`);
-  console.log(`和棋:                    ${String(summary.draws).padStart(3)} 局 (${pct(summary.draws, n)})`);
+  console.log(`黑方胜 (先手摆棋):       ${String(summary.blackWins).padStart(4)} 局 (${pct(summary.blackWins, n).padStart(5)})  95% CI: ${wilsonCI95(summary.blackWins, n)}`);
+  console.log(`白方胜 (后手/走棋先手):  ${String(summary.whiteWins).padStart(4)} 局 (${pct(summary.whiteWins, n).padStart(5)})  95% CI: ${wilsonCI95(summary.whiteWins, n)}`);
+  console.log(`和棋:                    ${String(summary.draws).padStart(4)} 局 (${pct(summary.draws, n).padStart(5)})  95% CI: ${wilsonCI95(summary.draws, n)}`);
   console.log(`平均步数: ${(summary.totalMoves / n).toFixed(1)} 步 (最短 ${summary.minMoves} / 最长 ${summary.maxMoves}) | 不同开局数: ${summary.openings.size}`);
 
   console.log('\n--- 终局原因 ---');
@@ -207,7 +221,7 @@ function main() {
     for (const [label, b] of rows) {
       if (b.total === 0) continue;
       console.log(
-        `  ${label} (${b.total} 局): 黑胜 ${pct(b.blackWins, b.total)} | 白胜 ${pct(b.whiteWins, b.total)} | 和 ${pct(b.draws, b.total)}`
+        `  ${label} (${b.total} 局): 黑胜 ${pct(b.blackWins, b.total)} ${wilsonCI95(b.blackWins, b.total)} | 白胜 ${pct(b.whiteWins, b.total)} ${wilsonCI95(b.whiteWins, b.total)} | 和 ${pct(b.draws, b.total)}`
       );
     }
   }

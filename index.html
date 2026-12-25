@@ -222,6 +222,30 @@
             </div>
           </div>
 
+          <div class="rule-toggles" aria-label="规则选项">
+            <label class="toggle-row" for="toggle-protect-mills" title="开启后优先吃未成三的对方活子；仅当对方全部活子均已成三时才可吃成三里的子">
+              <span class="toggle-text">
+                <span class="toggle-title">保护已成三棋子</span>
+                <span class="toggle-desc">优先吃未成三子，默认开启</span>
+              </span>
+              <span class="switch">
+                <input id="toggle-protect-mills" type="checkbox" checked />
+                <span class="slider" aria-hidden="true"></span>
+              </span>
+            </label>
+
+            <label class="toggle-row" for="toggle-allow-flying" title="开启后，第二阶段剩余 3 颗活子时可飞至棋盘任意空位">
+              <span class="toggle-text">
+                <span class="toggle-title">剩 3 子可飞子</span>
+                <span class="toggle-desc">剩 3 子跳至任意空位，默认开启</span>
+              </span>
+              <span class="switch">
+                <input id="toggle-allow-flying" type="checkbox" checked />
+                <span class="slider" aria-hidden="true"></span>
+              </span>
+            </label>
+          </div>
+
           <div class="action-buttons">
             <button id="btn-undo" class="btn-secondary" type="button" disabled>悔棋</button>
             <button id="btn-restart" class="btn-primary" type="button">重新开始</button>
@@ -258,7 +282,8 @@
           <h3>二、第一阶段：摆棋阶段</h3>
           <ul>
             <li>黑方先手，双方轮流在棋盘空位上摆下一颗棋子。</li>
-            <li>每当己方 <strong>3 颗活子连成一条直线（成三）</strong>，即可吃掉对方场上任意 1 颗活子（包含对方已成三的棋子）；若一子同时成双三，可吃 2 子。</li>
+            <li>每当己方 <strong>3 颗活子连成一条直线（成三）</strong>，即可吃掉对方 1 颗活子；若一子同时成双三，可吃 2 子。</li>
+            <li>开启「<strong>保护已成三棋子</strong>」（默认开启）时，需优先吃未成三的对方活子，仅当对方所有活子均已成三时才可吃成三里的子；关闭后则可任意吃子。</li>
             <li>第一阶段被吃掉的棋子会<strong>打上朱红标记（死子）</strong>：该棋位暂时不可再摆棋，且死子不再参与成三。</li>
             <li>所有 24 个棋位摆满后第一阶段结束，<strong>所有被标记的死子全部移出棋盘</strong>。若摆满时双方均无死子，本局判和。</li>
           </ul>
@@ -267,8 +292,8 @@
           <h3>三、第二阶段：走棋阶段</h3>
           <ul>
             <li>由<strong>后手（白方）先走棋</strong>。</li>
-            <li>每次可将己方任意一颗棋子<strong>沿棋盘连线走一步</strong>到相邻空位（不开启飞子）。</li>
-            <li>走成 3 子一线即立刻吃掉对方任意 1 颗棋子（双三吃 2 颗），被吃的棋子直接拿离棋盘。</li>
+            <li>每次可将己方任意一颗棋子<strong>沿棋盘连线走一步</strong>到相邻空位；开启「<strong>剩 3 子可飞子</strong>」（默认开启）时，己方只剩 3 颗活子时可跳至任意空位。</li>
+            <li>走成 3 子一线即立刻吃掉对方 1 颗棋子（双三吃 2 颗），被吃的棋子直接拿离棋盘。</li>
             <li>当一方棋子数量<strong>低于 3 颗</strong>，或轮到走棋时<strong>无路可走</strong>，即判负；连续 30 回合无吃子则判和。</li>
           </ul>
         </section>
