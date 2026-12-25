@@ -159,9 +159,14 @@
     }
 
     // Phase 2: Movement evaluation
+    const rules = state.rules || {};
+    const myCanFly = Boolean(rules.allowFlying && myLive === 3);
+    const oppCanFly = Boolean(rules.allowFlying && oppLive === 3);
+    const emptyCount = E.countEmptyNodes(board);
+
     let score = (myLive - oppLive) * 280 + posScore * 3;
-    if (oppLive === 3) score += 130;
-    if (myLive === 3) score -= 130;
+    if (oppLive === 3 && !oppCanFly) score += 130;
+    if (myLive === 3 && !myCanFly) score -= 130;
 
     let myMobility = 0;
     let oppMobility = 0;
@@ -176,11 +181,16 @@
       else oppMobility += moves;
     }
 
-    score += (myMobility - oppMobility) * 14;
-    if (myMobility === 0 && state.turn === perspective) return -99000;
-    if (oppMobility === 0 && state.turn === opp) return 99000;
-    if (myMobility <= 1) score -= 60;
-    if (oppMobility <= 1) score += 60;
+    const effMyMob = myCanFly ? Math.max(myMobility, emptyCount) : myMobility;
+    const effOppMob = oppCanFly ? Math.max(oppMobility, emptyCount) : oppMobility;
+
+    score += (effMyMob - effOppMob) * 14;
+    if (effMyMob === 0 && state.turn === perspective) return -99000;
+    if (effOppMob === 0 && state.turn === opp) return 99000;
+    if (effMyMob <= 1) score -= 60;
+    if (effOppMob <= 1) score += 60;
+
+    const millBonus = rules.protectMills ? 62 : 38;
 
     // Evaluate mills and movable mill threats (2 stones + empty node reachable by a 3rd stone)
     for (const line of E.MILL_LINES) {
@@ -195,7 +205,7 @@
       }
 
       if (myC === 3) {
-        score += 38;
+        score += millBonus;
         // Check if this mill can "open and close" (has at least one stone with an empty neighbor)
         for (const idx of line) {
           for (const nb of E.ADJACENCY[idx]) {
@@ -206,7 +216,7 @@
           }
         }
       } else if (oppC === 3) {
-        score -= 38;
+        score -= millBonus;
         for (const idx of line) {
           for (const nb of E.ADJACENCY[idx]) {
             if (board[nb] === null) {
@@ -216,22 +226,30 @@
           }
         }
       } else if (myC === 2 && emptyIdx !== -1) {
-        // Can a 3rd stone of mine step into emptyIdx?
-        for (const nb of E.ADJACENCY[emptyIdx]) {
-          if (
-            board[nb] &&
-            board[nb].color === perspective &&
-            !line.includes(nb)
-          ) {
-            score += state.turn === perspective ? 85 : 42;
-            break;
+        // Can a 3rd stone of mine step or fly into emptyIdx?
+        if (myCanFly) {
+          score += state.turn === perspective ? 90 : 48;
+        } else {
+          for (const nb of E.ADJACENCY[emptyIdx]) {
+            if (
+              board[nb] &&
+              board[nb].color === perspective &&
+              !line.includes(nb)
+            ) {
+              score += state.turn === perspective ? 85 : 42;
+              break;
+            }
           }
         }
       } else if (oppC === 2 && emptyIdx !== -1) {
-        for (const nb of E.ADJACENCY[emptyIdx]) {
-          if (board[nb] && board[nb].color === opp && !line.includes(nb)) {
-            score -= state.turn === opp ? 88 : 42;
-            break;
+        if (oppCanFly) {
+          score -= state.turn === opp ? 92 : 48;
+        } else {
+          for (const nb of E.ADJACENCY[emptyIdx]) {
+            if (board[nb] && board[nb].color === opp && !line.includes(nb)) {
+              score -= state.turn === opp ? 88 : 42;
+              break;
+            }
           }
         }
       }

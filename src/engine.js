@@ -104,6 +104,18 @@
     return board.map((cell) => (cell ? { color: cell.color, marked: cell.marked } : null));
   }
 
+  const DEFAULT_RULES = {
+    protectMills: false, // false: can capture any live opponent stone; true: must capture non-mill stones first
+    allowFlying: false,  // false: adjacent 1-step only; true: can fly to any empty node when down to 3 stones
+  };
+
+  function normalizeRules(rules) {
+    return {
+      protectMills: Boolean(rules && rules.protectMills),
+      allowFlying: Boolean(rules && rules.allowFlying),
+    };
+  }
+
   function cloneState(state) {
     return {
       board: cloneBoard(state.board),
@@ -116,6 +128,7 @@
       winReason: state.winReason,
       moveNumber: state.moveNumber,
       movesSinceCapture: state.movesSinceCapture,
+      rules: normalizeRules(state.rules),
       stats: { ...state.stats },
       history: state.history.slice(),
       phaseTransitionInfo: state.phaseTransitionInfo
@@ -127,7 +140,7 @@
     };
   }
 
-  function createInitialState() {
+  function createInitialState(rules) {
     return {
       board: Array(24).fill(null),
       phase: PHASE_PLACEMENT,
@@ -139,6 +152,7 @@
       winReason: null,
       moveNumber: 0,
       movesSinceCapture: 0,
+      rules: normalizeRules(rules),
       stats: {
         blackPlaced: 0,
         whitePlaced: 0,
@@ -210,17 +224,32 @@
     return active;
   }
 
-  // Per confirmed rules: ANY live opponent stone can be captured (including those in an existing mill)
+  function canFly(state, color) {
+    const mover = color || state.turn;
+    return Boolean(
+      state.rules &&
+        state.rules.allowFlying &&
+        state.phase === PHASE_MOVEMENT &&
+        countLiveStones(state.board, mover) === 3
+    );
+  }
+
+  // Default rules: ANY live opponent stone can be captured (including those in an existing mill).
+  // When rules.protectMills is true: prioritize non-mill live stones; only allow capturing mill stones if all opponent live stones are in mills.
   function getCapturableNodes(state) {
     if (state.phase === PHASE_GAMEOVER || state.pendingCaptures <= 0) return [];
     const opp = opponent(state.turn);
-    const targets = [];
+    const allOpp = [];
     for (let i = 0; i < 24; i++) {
       if (isLiveStone(state.board[i], opp)) {
-        targets.push(i);
+        allOpp.push(i);
       }
     }
-    return targets;
+    if (state.rules && state.rules.protectMills) {
+      const nonMill = allOpp.filter((i) => getFormedMillsAt(state.board, i, opp).length === 0);
+      if (nonMill.length > 0) return nonMill;
+    }
+    return allOpp;
   }
 
   function getLegalPlacements(state) {
@@ -236,6 +265,12 @@
     if (state.phase !== PHASE_MOVEMENT || state.pendingCaptures > 0) return [];
     if (!isLiveStone(state.board[fromNode], state.turn)) return [];
     const targets = [];
+    if (canFly(state, state.turn)) {
+      for (let i = 0; i < 24; i++) {
+        if (state.board[i] === null) targets.push(i);
+      }
+      return targets;
+    }
     for (const adj of ADJACENCY[fromNode]) {
       if (state.board[adj] === null) targets.push(adj);
     }
@@ -246,11 +281,18 @@
     const mover = color || state.turn;
     if (state.phase !== PHASE_MOVEMENT) return [];
     const moves = [];
+    const flying = canFly(state, mover);
     for (let from = 0; from < 24; from++) {
       if (!isLiveStone(state.board[from], mover)) continue;
-      for (const to of ADJACENCY[from]) {
-        if (state.board[to] === null) {
-          moves.push({ from, to });
+      if (flying) {
+        for (let to = 0; to < 24; to++) {
+          if (state.board[to] === null) moves.push({ from, to });
+        }
+      } else {
+        for (const to of ADJACENCY[from]) {
+          if (state.board[to] === null) {
+            moves.push({ from, to });
+          }
         }
       }
     }
@@ -259,6 +301,9 @@
 
   function hasAnyLegalMove(state, color) {
     const mover = color || state.turn;
+    if (canFly(state, mover)) {
+      return countEmptyNodes(state.board) > 0;
+    }
     for (let from = 0; from < 24; from++) {
       if (!isLiveStone(state.board[from], mover)) continue;
       for (const to of ADJACENCY[from]) {
@@ -433,7 +478,7 @@
     if (state.board[to] !== null) {
       throw new Error('Destination node is not empty');
     }
-    if (!ADJACENCY[from].includes(to)) {
+    if (!canFly(state, state.turn) && !ADJACENCY[from].includes(to)) {
       throw new Error('Destination is not adjacent along a board line');
     }
 
@@ -511,7 +556,7 @@
     }
     const color = state.turn;
     const opp = opponent(color);
-    if (node < 0 || node >= 24 || !isLiveStone(state.board[node], opp)) {
+    if (node < 0 || node >= 24 || !getCapturableNodes(state).includes(node)) {
       throw new Error(`Invalid capture target: ${node}`);
     }
 
@@ -603,6 +648,7 @@
     PHASE_MOVEMENT,
     PHASE_GAMEOVER,
     NO_CAPTURE_DRAW_LIMIT,
+    DEFAULT_RULES,
     NODES,
     EDGES,
     MILL_LINES,
@@ -612,6 +658,7 @@
     cloneState,
     createInitialState,
     isLiveStone,
+    canFly,
     countLiveStones,
     countMarkedStones,
     countEmptyNodes,

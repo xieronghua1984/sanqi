@@ -18,6 +18,8 @@ function parseArgs(argv) {
     games: 30,
     blackDiff: 'medium',
     whiteDiff: 'medium',
+    protectMills: false,
+    allowFlying: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -31,13 +33,17 @@ function parseArgs(argv) {
       opts.blackDiff = argv[++i];
     } else if (arg === '--white-diff' && argv[i + 1]) {
       opts.whiteDiff = argv[++i];
+    } else if (arg === '--protect-mills') {
+      opts.protectMills = true;
+    } else if (arg === '--allow-flying') {
+      opts.allowFlying = true;
     }
   }
   return opts;
 }
 
-function playSingleGame(blackDiff, whiteDiff) {
-  let state = E.createInitialState();
+function playSingleGame(blackDiff, whiteDiff, rules) {
+  let state = E.createInitialState(rules);
   let phase2Snapshot = null;
   let openingKey = [];
   let guard = 0;
@@ -128,8 +134,14 @@ function main() {
     },
   };
 
+  const rules = {
+    protectMills: opts.protectMills,
+    allowFlying: opts.allowFlying,
+  };
+  const ruleLabel = `${rules.protectMills ? '保护成三' : '任意吃子'} + ${rules.allowFlying ? '剩3子飞子' : '无飞子'}`;
+
   for (let i = 0; i < opts.games; i++) {
-    const res = playSingleGame(opts.blackDiff, opts.whiteDiff);
+    const res = playSingleGame(opts.blackDiff, opts.whiteDiff, rules);
     if (res.winner === E.BLACK) summary.blackWins++;
     else if (res.winner === E.WHITE) summary.whiteWins++;
     else summary.draws++;
@@ -163,7 +175,7 @@ function main() {
   const elapsedSec = ((Date.now() - startMs) / 1000).toFixed(2);
   const n = opts.games;
 
-  console.log(`\n=== 三棋 AI 自对弈统计 (${n} 局 | 黑: ${opts.blackDiff} vs 白: ${opts.whiteDiff} | 用时 ${elapsedSec}s) ===`);
+  console.log(`\n=== 三棋对照实验 (${n} 局 | 规则: ${ruleLabel} | 黑: ${opts.blackDiff} vs 白: ${opts.whiteDiff} | 用时 ${elapsedSec}s) ===`);
   console.log(`黑方胜 (先手摆棋):       ${String(summary.blackWins).padStart(3)} 局 (${pct(summary.blackWins, n)})`);
   console.log(`白方胜 (后手/走棋先手):  ${String(summary.whiteWins).padStart(3)} 局 (${pct(summary.whiteWins, n)})`);
   console.log(`和棋:                    ${String(summary.draws).padStart(3)} 局 (${pct(summary.draws, n)})`);

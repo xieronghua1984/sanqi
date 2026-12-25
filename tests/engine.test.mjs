@@ -226,3 +226,44 @@ test('Phase 2: player with no legal moves loses immediately', () => {
   assert.equal(after.winner, E.WHITE);
   assert.equal(after.winReason, 'no_moves');
 });
+
+test('Variant rule protectMills: blocks capturing mill stones unless all opponent stones are in mills', () => {
+  const s = E.createInitialState({ protectMills: true });
+  s.phase = E.PHASE_MOVEMENT;
+  s.turn = E.BLACK;
+  s.pendingCaptures = 1;
+  // White has a mill at [16,17,18] PLUS one non-mill stone at 20
+  s.board[16] = { color: E.WHITE, marked: false };
+  s.board[17] = { color: E.WHITE, marked: false };
+  s.board[18] = { color: E.WHITE, marked: false };
+  s.board[20] = { color: E.WHITE, marked: false };
+
+  assert.deepEqual(E.getCapturableNodes(s), [20]);
+  assert.throws(() => E.captureStone(s, 16));
+
+  // If only mill stones remain, all of them become capturable
+  s.board[20] = null;
+  assert.deepEqual(E.getCapturableNodes(s), [16, 17, 18]);
+});
+
+test('Variant rule allowFlying: player with exactly 3 stones can fly to any empty node', () => {
+  const s = E.createInitialState({ allowFlying: true });
+  s.phase = E.PHASE_MOVEMENT;
+  s.turn = E.WHITE;
+  s.board[0] = { color: E.WHITE, marked: false };
+  s.board[1] = { color: E.WHITE, marked: false };
+  s.board[7] = { color: E.WHITE, marked: false };
+  // Surrounded on all adjacent nodes by Black, yet White can still fly to 20!
+  s.board[2] = { color: E.BLACK, marked: false };
+  s.board[6] = { color: E.BLACK, marked: false };
+  s.board[8] = { color: E.BLACK, marked: false };
+  s.board[9] = { color: E.BLACK, marked: false };
+  s.board[15] = { color: E.BLACK, marked: false };
+
+  assert.equal(E.canFly(s, E.WHITE), true);
+  assert.equal(E.hasAnyLegalMove(s, E.WHITE), true);
+  const next = E.moveStone(s, 0, 20);
+  assert.equal(next.board[0], null);
+  assert.deepEqual(next.board[20], { color: E.WHITE, marked: false });
+});
+
