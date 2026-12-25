@@ -43,15 +43,21 @@ sanqi/
 │   ├── ai.js           # 人机 AI（Alpha-Beta 剪枝与阶段启发式评估）
 │   ├── sound.js        # Web Audio API 落子与成三音效合成
 │   └── app.js          # 前端交互、动画与状态管理
+├── scripts/
+│   └── benchmark.mjs   # AI 自对弈胜率统计脚本
 └── tests/
     ├── engine.test.mjs # 核心规则单元测试
     └── ai.test.mjs     # AI 战术与完整对局测试
 ```
 
-## 运行测试
+## 运行测试与胜率统计
 
 需要 Node.js 18+：
 
 ```bash
+# 运行规则与 AI 单元测试
 node --test tests/*.test.mjs
+
+# 运行 AI 自对弈胜率统计（可调整局数与难度 easy / medium / hard）
+node scripts/benchmark.mjs --games 40 --difficulty hard
 ```
