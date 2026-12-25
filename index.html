@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三棋 · 民间传统成三直棋</title>
+  <meta name="description" content="中国民间传统棋类游戏「三棋」（成三直棋）网页版：三口叠套二十四位木质棋盘，黑白云子，支持人机 AI 对战与双人同屏对弈。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23C43B31'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='serif' font-size='36' font-weight='700' fill='%23FFF9F3'%3E%E4%B8%89%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-seal" aria-hidden="true">三</div>
+        <div class="brand-text">
+          <h1>三棋</h1>
+          <p class="subtitle">民间传统成三直棋 · 二十四位黑白对弈</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-sound" class="icon-btn" type="button" title="切换落子音效" aria-pressed="true">
+          <span class="btn-icon" id="sound-icon" aria-hidden="true">🔊</span>
+          <span class="btn-label">音效开</span>
+        </button>
+        <button id="btn-rules" class="icon-btn" type="button">
+          <span class="btn-icon" aria-hidden="true">📜</span>
+          <span class="btn-label">规则说明</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-layout">
+      <!-- Left/Center: Status Bar + Wooden Board -->
+      <section class="board-section" aria-label="三棋棋盘区">
+        <div id="status-bar" class="status-bar" role="status" aria-live="polite">
+          <div class="status-left">
+            <span id="phase-badge" class="phase-badge">第一阶段 · 摆棋</span>
+            <span id="progress-pill" class="progress-pill">0 / 24 位</span>
+          </div>
+          <div class="status-prompt">
+            <span id="turn-stone-dot" class="mini-stone black" aria-hidden="true"></span>
+            <span id="status-text">黑方先手，请点击棋盘空位摆棋</span>
+          </div>
+        </div>
+
+        <div class="board-stage">
+          <div class="wood-frame">
+            <svg
+              id="board-svg"
+              class="board-svg"
+              viewBox="0 0 600 600"
+              role="img"
+              aria-label="三棋二十四位棋盘"
+            >
+              <defs>
+                <!-- Warm Kaya / Beechwood surface gradient -->
+                <linearGradient id="wood-surface" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#E4C494" />
+                  <stop offset="48%" stop-color="#D7AE76" />
+                  <stop offset="100%" stop-color="#C89B60" />
+                </linearGradient>
+
+                <!-- Subtle horizontal wood grain pattern -->
+                <pattern id="wood-grain" width="120" height="24" patternUnits="userSpaceOnUse">
+                  <path d="M0 6 Q 30 4, 60 6 T 120 6" fill="none" stroke="#8C5D2D" stroke-opacity="0.06" stroke-width="1.2" />
+                  <path d="M0 15 Q 40 17, 80 14 T 120 15" fill="none" stroke="#6E441E" stroke-opacity="0.05" stroke-width="0.9" />
+                  <path d="M0 21 Q 25 20, 60 22 T 120 21" fill="none" stroke="#FFF4DE" stroke-opacity="0.07" stroke-width="0.8" />
+                </pattern>
+
+                <!-- Realistic Yunzi Black Go stone -->
+                <radialGradient id="stone-black" cx="34%" cy="30%" r="68%">
+                  <stop offset="0%" stop-color="#585E68" />
+                  <stop offset="28%" stop-color="#272A30" />
+                  <stop offset="72%" stop-color="#131518" />
+                  <stop offset="100%" stop-color="#07080A" />
+                </radialGradient>
+
+                <!-- Realistic Clamshell / Jade White Go stone -->
+                <radialGradient id="stone-white" cx="34%" cy="28%" r="70%">
+                  <stop offset="0%" stop-color="#FFFFFF" />
+                  <stop offset="52%" stop-color="#F6F2EA" />
+                  <stop offset="86%" stop-color="#DDD5C7" />
+                  <stop offset="100%" stop-color="#BEB4A3" />
+                </radialGradient>
+
+                <!-- Soft stone contact drop shadow -->
+                <filter id="stone-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feDropShadow dx="1.8" dy="3.2" stdDeviation="2.6" flood-color="#2B1808" flood-opacity="0.42" />
+                </filter>
+
+                <!-- Lifted shadow for selected Phase 2 stone -->
+                <filter id="stone-lifted" x="-35%" y="-35%" width="170%" height="170%">
+                  <feDropShadow dx="2.5" dy="6" stdDeviation="4.5" flood-color="#241305" flood-opacity="0.52" />
+                </filter>
+              </defs>
+
+              <!-- Wooden board surface -->
+              <rect x="0" y="0" width="600" height="600" rx="14" fill="url(#wood-surface)" />
+              <rect x="0" y="0" width="600" height="600" rx="14" fill="url(#wood-grain)" />
+              <rect x="14" y="14" width="572" height="572" rx="10" fill="none" stroke="#6E4724" stroke-opacity="0.22" stroke-width="1.5" />
+
+              <!-- Subtle traditional ink center watermark inside innermost square -->
+              <g class="board-watermark" aria-hidden="true">
+                <circle cx="300" cy="300" r="34" fill="none" stroke="#4A2E17" stroke-opacity="0.11" stroke-width="1.5" />
+                <text x="300" y="307" text-anchor="middle" font-family="'Noto Serif SC', serif" font-size="22" font-weight="700" fill="#4A2E17" fill-opacity="0.14" letter-spacing="3">三棋</text>
+              </g>
+
+              <!-- Board geometry layers populated by app.js -->
+              <g id="layer-lines"></g>
+              <g id="layer-mills"></g>
+              <g id="layer-trail"></g>
+              <g id="layer-nodes"></g>
+              <g id="layer-clearing"></g>
+              <g id="layer-stones"></g>
+              <g id="layer-hitboxes"></g>
+            </svg>
+
+            <!-- Phase Transition Toast -->
+            <div id="transition-banner" class="transition-banner hidden" role="status" aria-live="polite"></div>
+
+            <!-- Game Over Overlay -->
+            <div id="gameover-overlay" class="gameover-overlay hidden" role="dialog" aria-modal="false" aria-labelledby="gameover-title">
+              <div class="gameover-card">
+                <div id="gameover-emblem" class="gameover-emblem"></div>
+                <h2 id="gameover-title">黑方获胜</h2>
+                <p id="gameover-reason" class="gameover-reason">对方棋子不足 3 颗</p>
+                <div id="gameover-summary" class="gameover-summary"></div>
+                <div class="gameover-actions">
+                  <button id="btn-overlay-restart" class="btn-primary" type="button">再来一局</button>
+                  <button id="btn-overlay-inspect" class="btn-secondary" type="button">查看终局棋盘</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Players, Controls, History -->
+      <aside class="side-panel" aria-label="对局信息与控制">
+        <!-- Player Score Cards -->
+        <div class="players-grid">
+          <div id="card-black" class="player-card active">
+            <div class="player-head">
+              <span class="stone-badge black" aria-hidden="true"></span>
+              <div class="player-identity">
+                <span class="player-name" id="name-black">黑方</span>
+                <span class="player-role" id="role-black">玩家 · 先手摆棋</span>
+              </div>
+            </div>
+            <div class="player-metrics">
+              <div class="metric">
+                <span class="metric-label">活子</span>
+                <span class="metric-value" id="count-black-live">0</span>
+              </div>
+              <div class="metric" id="metric-black-marked">
+                <span class="metric-label">被标死子</span>
+                <span class="metric-value danger" id="count-black-marked">0</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">吃子</span>
+                <span class="metric-value" id="count-black-captured">0</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="card-white" class="player-card">
+            <div class="player-head">
+              <span class="stone-badge white" aria-hidden="true"></span>
+              <div class="player-identity">
+                <span class="player-name" id="name-white">白方</span>
+                <span class="player-role" id="role-white">AI · 走棋先手</span>
+              </div>
+            </div>
+            <div class="player-metrics">
+              <div class="metric">
+                <span class="metric-label">活子</span>
+                <span class="metric-value" id="count-white-live">0</span>
+              </div>
+              <div class="metric" id="metric-white-marked">
+                <span class="metric-label">被标死子</span>
+                <span class="metric-value danger" id="count-white-marked">0</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">吃子</span>
+                <span class="metric-value" id="count-white-captured">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode & AI Settings -->
+        <div class="control-block">
+          <div class="setting-row">
+            <span class="setting-label">对战模式</span>
+            <div class="segmented" role="group" aria-label="对战模式">
+              <button id="mode-ai" class="seg-btn active" type="button" data-mode="ai">人机对战</button>
+              <button id="mode-pvp" class="seg-btn" type="button" data-mode="pvp">双人对战</button>
+            </div>
+          </div>
+
+          <div id="ai-settings" class="ai-settings">
+            <div class="setting-row">
+              <span class="setting-label">玩家执子</span>
+              <div class="segmented" role="group" aria-label="玩家执子">
+                <button id="side-black" class="seg-btn active" type="button" data-side="black">执黑先摆</button>
+                <button id="side-white" class="seg-btn" type="button" data-side="white">执白后摆</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label">AI 难度</span>
+              <div class="segmented" role="group" aria-label="AI 难度">
+                <button id="diff-easy" class="seg-btn" type="button" data-diff="easy">入门</button>
+                <button id="diff-medium" class="seg-btn active" type="button" data-diff="medium">进阶</button>
+                <button id="diff-hard" class="seg-btn" type="button" data-diff="hard">大师</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-buttons">
+            <button id="btn-undo" class="btn-secondary" type="button" disabled>悔棋</button>
+            <button id="btn-restart" class="btn-primary" type="button">重新开始</button>
+          </div>
+        </div>
+
+        <!-- Move Log -->
+        <div class="history-block">
+          <div class="history-header">
+            <h2>对局记录</h2>
+            <span id="move-counter" class="move-counter">第 0 步</span>
+          </div>
+          <ol id="move-log" class="move-log" aria-label="对局步骤记录">
+            <li class="log-empty">落子后将在此记录对局过程</li>
+          </ol>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rules-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rules-modal-title">三棋玩法规则</h2>
+        <button id="btn-close-rules" class="close-btn" type="button" aria-label="关闭规则说明">✕</button>
+      </div>
+      <div class="modal-body">
+        <section class="rule-item">
+          <h3>一、棋盘与棋子</h3>
+          <p>棋盘由大、中、小三个同心「口」字叠套而成，四个角与四条边中点各自以直线相连，共有 <strong>24 个棋位</strong>、<strong>20 条三子直线</strong>（12 条口字边 + 4 条对角连线 + 4 条边中连线）。双方各执黑白棋子。</p>
+        </section>
+        <section class="rule-item">
+          <h3>二、第一阶段：摆棋阶段</h3>
+          <ul>
+            <li>黑方先手，双方轮流在棋盘空位上摆下一颗棋子。</li>
+            <li>每当己方 <strong>3 颗活子连成一条直线（成三）</strong>，即可吃掉对方场上任意 1 颗活子（包含对方已成三的棋子）；若一子同时成双三，可吃 2 子。</li>
+            <li>第一阶段被吃掉的棋子会<strong>打上朱红标记（死子）</strong>：该棋位暂时不可再摆棋，且死子不再参与成三。</li>
+            <li>所有 24 个棋位摆满后第一阶段结束，<strong>所有被标记的死子全部移出棋盘</strong>。若摆满时双方均无死子，本局判和。</li>
+          </ul>
+        </section>
+        <section class="rule-item">
+          <h3>三、第二阶段：走棋阶段</h3>
+          <ul>
+            <li>由<strong>后手（白方）先走棋</strong>。</li>
+            <li>每次可将己方任意一颗棋子<strong>沿棋盘连线走一步</strong>到相邻空位（不开启飞子）。</li>
+            <li>走成 3 子一线即立刻吃掉对方任意 1 颗棋子（双三吃 2 颗），被吃的棋子直接拿离棋盘。</li>
+            <li>当一方棋子数量<strong>低于 3 颗</strong>，或轮到走棋时<strong>无路可走</strong>，即判负；连续 30 回合无吃子则判和。</li>
+          </ul>
+        </section>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-rules-ok" class="btn-primary" type="button">知道了，开始对弈</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="src/engine.js"></script>
+  <script src="src/ai.js"></script>
+  <script src="src/sound.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
